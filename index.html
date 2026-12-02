@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Last Run — 60s Animation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070b18;color:#eef4ff;font:15px system-ui;display:grid;min-height:100vh;place-items:center}
+main{width:min(100vw,1100px);padding:18px}canvas{width:100%;height:auto;display:block;border:1px solid #263653;border-radius:12px;background:#10182b;box-shadow:0 20px 70px #0009}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 2px}button{background:#14233c;color:#eaf4ff;border:1px solid #41618a;border-radius:8px;padding:9px 15px}
+small{color:#9eb2d0}
+</style></head><body><main>
+<header><b>THE LAST RUN · CINEMATIC 2D</b><small>60 seconds · 16:9</small></header>
+<canvas id="c" width="1280" height="720"></canvas>
+<footer><small id="clock">00:00 / 01:00</small><div><button id="toggle">Pause</button> <button id="restart">Restart</button></div></footer>
+</main>
+<script>
+const c=document.querySelector('#c'),g=c.getContext('2d'),clock=document.querySelector('#clock');
+let start=performance.now(),paused=false,elapsed=0,last=0;
+const W=1280,H=720,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+function background(t){
+ let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#050a1c');gr.addColorStop(1,'#202b48');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ g.fillStyle='#dce8ff';g.globalAlpha=.85;g.beginPath();g.arc(1000,115,52,0,Math.PI*2);g.fill();g.globalAlpha=1;
+ for(let i=0;i<95;i++){let x=(i*137)%W,y=(i*67)%390;g.fillStyle='rgba(205,220,255,.5)';g.fillRect(x,y,2,2)}
+ for(let x=0;x<W;){let bw=48+(x*13%47),bh=110+(x*29%175);g.fillStyle='#0a1127';g.fillRect(x,470-bh,bw,bh+70);
+ for(let wx=x+10;wx<x+bw-5;wx+=17)for(let wy=480-bh;wy<520;wy+=23)if((wx+wy)%5<2){g.fillStyle='rgba(255,191,105,.35)';g.fillRect(wx,wy,5,8)}x+=bw+5}
+ g.fillStyle='#111a30';g.fillRect(0,535,W,H);g.fillStyle='#617594';g.fillRect(0,532,W,3);
+ for(let i=0;i<110;i++){let x=(i*97+t*80)%W,y=(i*53+t*190)%H;g.strokeStyle='rgba(135,175,225,.25)';g.beginPath();g.moveTo(x,y);g.lineTo(x-8,y+22);g.stroke()}
+}
+function character(x,y,pose,t,glow=false){
+ g.save();g.translate(x,y);let run=Math.sin(t*9),arms=pose==='run'?run:0,lean=pose==='run'?8:0;
+ let legA=pose==='run'?-25*run:pose==='jump'?-34:pose==='fight'?-30:-20,legB=-legA;
+ g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,0,43,8,0,0,Math.PI*2);g.fill();
+ g.strokeStyle='#080b14';g.lineWidth=23;g.lineCap='round';
+ g.beginPath();g.moveTo(lean,-90);g.lineTo(lean+legA,-48);g.lineTo(lean+legA,-8);g.stroke();
+ g.beginPath();g.moveTo(lean,-90);g.lineTo(lean+legB*.55,-48);g.lineTo(lean+legB,-8);g.stroke();
+ g.fillStyle='#f1f3f8';for(let xx of [lean+legA,lean+legB]){g.beginPath();g.roundRect(xx-14,-12,34,16,5);g.fill();g.strokeStyle='#101522';g.lineWidth=3;g.stroke()}
+ g.fillStyle='#090d18';g.strokeStyle='#52617b';g.lineWidth=3;g.beginPath();g.roundRect(-31+lean,-165,62,88,17);g.fill();g.stroke();
+ g.strokeStyle='#080b14';g.lineWidth=17;
+ let a1=pose==='jump'?-110:pose==='fight'?-92:-70-25*arms,a2=pose==='jump'?-125:pose==='fight'?-105:-95+25*arms;
+ g.beginPath();g.moveTo(-25,-150);g.lineTo(-25+a1*.55,-150+a1*.55);g.lineTo(-25+a1,-150+a1);g.stroke();
+ g.beginPath();g.moveTo(25,-150);g.lineTo(25+a2*.55,-150+a2*.55);g.lineTo(25+a2,-150+a2);g.stroke();
+ g.fillStyle='#f7f8fb';for(let [xx,yy] of [[-25+a1,-150+a1],[25+a2,-150+a2]]){g.beginPath();g.arc(xx,yy,8,0,Math.PI*2);g.fill()}
+ g.fillStyle='#fafbff';g.strokeStyle='#080b14';g.lineWidth=4;g.beginPath();g.arc(lean,-205,31,0,Math.PI*2);g.fill();g.stroke();
+ g.fillStyle='#10131c';g.beginPath();g.arc(lean-9,-207,3,0,Math.PI*2);g.arc(lean+9,-207,3,0,Math.PI*2);g.fill();
+ g.fillStyle='#05070d';g.beginPath();g.arc(lean,-214,31,Math.PI,Math.PI*2);g.fill();g.fillRect(lean-32,-232,59,12);g.fillRect(lean-42,-226,23,8);
+ if(glow){g.strokeStyle='rgba(80,190,255,.8)';g.lineWidth=4;g.beginPath();g.arc(lean,-205,42,0,Math.PI*2);g.stroke()}
+ g.restore()
+}
+function caption(a,b){g.fillStyle='#55baff';g.fillRect(58,54,7,88);g.font='bold 38px system-ui';g.fillStyle='#f3f7ff';g.fillText(a,88,92);g.font='20px system-ui';g.fillStyle='#a8c1e2';g.fillText(b,90,130)}
+function draw(t){
+ background(t);
+ if(t<9){character(260+20*Math.sin(t*.8),535,'idle',t);caption('THE LAST RUN','A city that never sleeps')}
+ else if(t<20){let p=(t-9)/11,x=mix(220,930,p);character(x,535-12*Math.abs(Math.sin(t*7)),'run',t);caption('NO WAY BACK','Footsteps echo through the rain')}
+ else if(t<29){let p=(t-20)/9,x=mix(900,670,ease(p)),y=mix(535,370,ease(p))+25*Math.sin(p*Math.PI);character(x,y,'jump',t);g.fillStyle='#1b263d';g.fillRect(1030,535,250,10);caption('THE LEAP','One chance. One breath.')}
+ else if(t<43){let p=(t-29)/14,ex=mix(1000,850,ease(p));g.fillStyle='#03050c';g.beginPath();g.arc(ex,335,35,0,Math.PI*2);g.fill();g.fillRect(ex-42,365,84,125);character(mix(600,730,ease(p)),535,p<.7?'fight':'hit',t);if(Math.floor(t*8)%5===0){g.strokeStyle='#9bdcff';g.lineWidth=5;g.beginPath();g.arc(845,405,60,0,Math.PI*2);g.stroke()}caption('THE AMBUSH','Silence breaks. Sparks fly.')}
+ else if(t<53){let p=(t-43)/10,r=40+220*ease(p);character(730,535,'fight',t,true);g.strokeStyle='rgba(85,185,255,.8)';g.lineWidth=5;for(let i=0;i<18;i++){let a=i*Math.PI/9+t*.7;g.beginPath();g.moveTo(840,390);g.lineTo(840+r*Math.cos(a),390+r*Math.sin(a));g.stroke()}caption('BREAK THE DARK','The final strike')}
+ else{character(730,535,'idle',t,true);caption('STILL STANDING','The night belongs to the brave')}
+ let vg=g.createRadialGradient(640,360,240,640,360,790);vg.addColorStop(0,'transparent');vg.addColorStop(1,'rgba(0,0,0,.42)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+}
+function tick(now){if(!paused)elapsed=Math.min(60,(now-start)/1000);draw(elapsed);clock.textContent='00:'+String(Math.floor(elapsed)).padStart(2,'0')+' / 01:00';if(elapsed<60)requestAnimationFrame(tick);else document.querySelector('#toggle').textContent='Replay'}
+document.querySelector('#toggle').onclick=()=>{paused=!paused;if(paused){elapsed=(performance.now()-start)/1000;document.querySelector('#toggle').textContent='Play'}else{start=performance.now()-elapsed*1000;document.querySelector('#toggle').textContent='Pause';requestAnimationFrame(tick)}};
+document.querySelector('#restart').onclick=()=>{elapsed=0;start=performance.now();paused=false;document.querySelector('#toggle').textContent='Pause';requestAnimationFrame(tick)};
+requestAnimationFrame(tick);
+</script></body></html>
